@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Kalvian To-Do App</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* Reset styles */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #f05e5e, #cfa8a8);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px;
+      min-height: 100vh;
+      gap: 20px;
+    }
+
+    .container {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      animation: fadeIn 0.4s ease;
+    }
+
+    .chart-container {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      max-width: 300px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #343A40;
+      margin-bottom: 20px;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      outline: none;
+      font-size: 14px;
+      transition: border 0.2s;
+    }
+
+    input:focus {
+      border-color: #6C63FF;
+    }
+
+    button {
+      padding: 10px 15px;
+      background: #6C63FF;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    button:hover:not(:disabled) {
+      background: #5a54d6;
+    }
+
+    ul {
+      list-style: none;
+      margin-top: 20px;
+    }
+
+    li {
+      background: #f9f9f9;
+      padding: 12px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      transition: background 0.3s;
+    }
+
+    li:hover {
+      background: #f1f1f1;
+    }
+
+    .completed {
+      text-decoration: line-through;
+      color: gray;
+    }
+
+    .actions button {
+      margin-left: 6px;
+      padding: 5px 8px;
+      font-size: 14px;
+      border-radius: 6px;
+      background: #eee;
+      color: black;
+      transition: 0.2s;
+    }
+
+    .actions button:hover {
+      background: #ddd;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📝 Kalvian To-Do List</h1>
+    <div class="input-area">
+      <input type="text" id="taskInput" placeholder="What do you need to do?">
+      <button id="addBtn" onclick="addTask()">Add Task</button>
+    </div>
+    <ul id="taskList"></ul>
+  </div>
+
+  <div class="chart-container">
+    <h2 style="text-align:center;">Tasks Overview</h2>
+    <canvas id="tasksChart"></canvas>
+  </div>
+
+  <script>
+    const taskInput = document.getElementById('taskInput');
+    const addBtn = document.getElementById('addBtn');
+    const taskList = document.getElementById('taskList');
+
+    // // Initialize chart with placeholder data
+    const ctx = document.getElementById('tasksChart').getContext('2d');
+    let tasksChart = new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: ['Completed', 'Pending'],
+        datasets: [{
+          data: [0, 0],
+          backgroundColor: ['#4CAF50', '#F44336']
+        }]
+      },
+      options: {
+        responsive: true
+      }
+    });
+
+    // // Function to update chart based on current tasks
+    function updateChart() {
+      const totalTasks = taskList.querySelectorAll('li').length;
+      const completedTasks = taskList.querySelectorAll('.completed').length;
+      const pendingTasks = totalTasks - completedTasks;
+
+      tasksChart.data.datasets[0].data = [completedTasks, pendingTasks];
+      tasksChart.update();
+    }
+
+    // // Add a new task to the list
+    function addTask() {
+      const taskText = taskInput.value.trim();
+      if (taskText === '') {
+        alert('Please enter a task.');
+        return;
+      }
+
+      const listItem = document.createElement('li');
+
+      const taskSpan = document.createElement('span');
+      taskSpan.textContent = taskText;
+
+      const actions = document.createElement('div');
+      actions.classList.add('actions');
+
+      // // Mark a task as complete when button is clicked
+      const completeButton = document.createElement('button');
+      completeButton.textContent = '✔';
+      completeButton.onclick = () => {
+        taskSpan.classList.toggle('completed');
+        updateChart(); // update pie chart
+      };
+
+      // // Delete task from the list
+      const deleteButton = document.createElement('button');
+      deleteButton.textContent = '🗙';
+      deleteButton.onclick = () => {
+        taskList.removeChild(listItem);
+        updateChart(); // update pie chart
+      };
+
+      actions.appendChild(completeButton);
+      actions.appendChild(deleteButton);
+      listItem.appendChild(taskSpan);
+      listItem.appendChild(actions);
+      taskList.appendChild(listItem);
+
+      // // Clear input field after task is added
+      taskInput.value = '';
+      addBtn.disabled = true;
+
+      updateChart(); // update pie chart after adding task
+    }
+
+    // // Prevent empty input — add task on Enter key
+    taskInput.addEventListener('keypress', function(event) {
+      if (event.key === 'Enter') {
+        addTask();
+      }
+    });
+
+    // // Disable Add button if input is blank
+    taskInput.addEventListener('input', function() {
+      addBtn.disabled = this.value.trim() === '';
+    });
+
+    // Disable Add button initially
+    addBtn.disabled = true;
+  </script>
+</body>
+</html>
